@@ -1,68 +1,52 @@
-# Module 12 User and Calculation Routes with Integration Testing
+# Module 13 · JWT Login and Registration
 
-This FastAPI calculator adds user registration and login and lets users create, list, retrieve, update, and delete calculations stored in PostgreSQL. Pydantic validates requests and defines response fields. Passwords are stored as Argon2 hashes.
+This FastAPI calculator adds browser-based registration and sign-in backed by PostgreSQL. The forms validate input in the browser, and the server validates requests with Pydantic and stores passwords as Argon2 hashes. On sign-in, the browser sends the JWT to the protected `/me` endpoint, stores it in `sessionStorage`, and displays a welcome message with the username.
 
-[Docker Hub repository](https://hub.docker.com/r/keanek98/module12_is601)  
-[GitHub Actions workflow runs](https://github.com/kak67-netizen/module12_is601/actions)
+[Docker Hub image](https://hub.docker.com/r/keanek98/module13_is601) · [GitHub Actions runs](https://github.com/kak67-netizen/module13_is601/actions)
 
-## Run the Published Image
+## Run the front end locally
 
-Run these commands from the repository root with Docker running. Stop any other local server using port 8000 first.
-
-```bash
-docker compose up -d db
-docker compose pull web
-docker compose up -d --no-build web
-docker compose exec -T web python -c \
-  "from app.database import engine; from app.models.calculation import Calculation; Calculation.metadata.create_all(bind=engine)"
-```
-
-The last command creates the `users` and `calculations` tables if they are missing. Open [Swagger UI](http://127.0.0.1:8000/docs) to try the API.
-
-## Manual API Checks
-
-In Swagger UI, expand a route, click **Try it out**, enter the parameters or JSON, and click **Execute**. Check the **Server response** section.
-
-| Route | What to check |
-|---|---|
-| `POST /users/register` | Submit a new username, email, and demo password. Expect `201 Created`. Submit the same details again and expect `409 Conflict`. |
-| `POST /users/login` | Use the registered username and password. Expect `200 OK`. Try an incorrect password and expect `401 Unauthorized`. |
-| `POST /calculations` | Submit `{"a": 10, "b": 5, "type": "Add"}`. Expect `201 Created` and a result of `15`. Save the returned ID. |
-| `GET /calculations` | Expect `200 OK` and a list containing the new calculation. |
-| `GET /calculations/{calculation_id}` | Use the returned ID. Expect `200 OK` and the saved calculation. |
-| `PUT /calculations/{calculation_id}` | Use the same ID and submit `{"a": 10, "b": 5, "type": "Multiply"}`. Expect `200 OK` and a result of `50`. |
-| `DELETE /calculations/{calculation_id}` | Use the same ID. Expect `204 No Content`. A subsequent GET for that ID returns `404 Not Found`. |
-
-To check validation, submit `{"a": 10, "b": 0, "type": "Divide"}` to `POST /calculations`. Expect `422` and a division-by-zero validation message.
-
-## Run Tests Locally
-
-From the repository root in Ubuntu WSL, create a virtual environment if you do not already have one and install the dependencies.
+Start Docker and run these commands from the repository root in Ubuntu WSL. The app uses port 8000 and PostgreSQL uses port 5432.
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
-docker compose up -d db
-docker compose ps db
+
+docker compose up -d --wait db
+export DATABASE_URL='postgresql://postgres:postgres@localhost:5432/fastapi_db'
+export JWT_SECRET_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(32))')"
+
+python -c "from app.database import engine; from app.models.calculation import Calculation; Calculation.metadata.create_all(bind=engine)"
+python -m uvicorn main:app --reload --host 127.0.0.1 --port 8000
 ```
 
-Once PostgreSQL is healthy, create the test database if it does not already exist.
+The setup command creates the `users` and `calculations` tables if they are missing. The JWT key is generated for the current terminal session.
+
+1. Open [Create an account](http://127.0.0.1:8000/register). Enter a username, an email address, and a password of at least eight characters. The page confirms that the account was created.
+2. Open [Sign in](http://127.0.0.1:8000/login) and use the same email and password. The page displays **Signed in successfully. Welcome, [username]!**
+3. Try the same email with an incorrect password. The page displays **Invalid email or password.**
+
+Open [Swagger UI](http://127.0.0.1:8000/docs) for the full API, including the calculator routes.
+
+| Authentication endpoint | Expected response |
+| --- | --- |
+| `POST /register` | `201 Created` for a new account or `409 Conflict` for a duplicate username or email |
+| `POST /login` | `200 OK` with an `access_token` for valid credentials or `401 Unauthorized` for invalid credentials |
+| `GET /me` | `200 OK` with the user profile for a valid bearer token or `401 Unauthorized` if the token is missing or invalid |
+
+## Run the Playwright tests
+
+Leave Uvicorn running. Open a second Ubuntu terminal at the repository root and run:
 
 ```bash
-docker compose exec db psql -U postgres -d postgres \
-  -c "CREATE DATABASE fastapi_test_db;"
+source .venv/bin/activate
+python -m playwright install chromium
+python -m pytest tests/e2e/test_auth.py -v
 ```
 
-Run the unit and integration tests against the test database. The integration test setup creates and drops tables, so use `fastapi_test_db` for this command.
+The four tests cover successful registration, rejection of a short password, successful sign-in, and rejection of a wrong password for a registered account. A successful run reports `4 passed`. To run the full browser test suite, use `python -m pytest tests/e2e -v`.
 
-```bash
-DATABASE_URL="postgresql://postgres:postgres@localhost:5432/fastapi_test_db" \
-  python -m pytest tests/unit tests/integration -v
-```
+## Continuous integration and Docker Hub
 
-The Module 12 suite passed all 42 unit and integration tests locally.
-
-## Continuous Integration and Deployment
-
-The GitHub Actions workflow in `.github/workflows/ci.yml` starts PostgreSQL, runs the pytest suite and Playwright browser tests, then builds and scans the Docker image. A successful push to `main` publishes `keanek98/module12_is601:latest` to Docker Hub.
+The workflow in [`.github/workflows/ci.yml`](.github/workflows/ci.yml) starts PostgreSQL, runs the unit and integration tests, creates the tables for browser testing, and starts Uvicorn with a temporary JWT signing key. It runs the Playwright suite, then builds and scans the Docker image with Trivy. A successful run triggered by a push to `main` publishes `keanek98/module13_is601:latest` using the `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` repository secrets.
