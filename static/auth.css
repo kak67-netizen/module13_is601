@@ -1,0 +1,65 @@
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    display: grid;
+    place-items: center;
+    padding: 24px;
+    background: #f3f4fa;
+    color: #22263a;
+    font: 1rem/1.5 system-ui, sans-serif;
+}
+
+.auth-card {
+    width: min(100%, 420px);
+    padding: 32px;
+    background: #fff;
+    border: 1px solid #dddfea;
+    border-radius: 16px;
+    box-shadow: 0 12px 32px #22263a14;
+}
+
+h1 {
+    margin: 0 0 24px;
+}
+
+form {
+    display: grid;
+    gap: 8px;
+}
+
+label {
+    font-weight: 600;
+}
+
+input,
+button {
+    padding: 10px 12px;
+    border-radius: 8px;
+    font: inherit;
+}
+
+input {
+    width: 100%;
+    margin-bottom: 8px;
+    border: 1px solid #878ba3;
+}
+
+button {
+    margin-top: 8px;
+    border: 0;
+    background: #49429c;
+    color: #fff;
+    font-weight: 600;
+}
+
+button:disabled {
+    opacity: 0.65;
+}
+
+a {
+    color: #49429c;
+}

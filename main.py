@@ -12,6 +12,8 @@ from app import operations
 from app.routes.users import router as users_router
 from app.routes.calculations import router as calculations_router
 
+from fastapi.staticfiles import StaticFiles
+
 logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s %(levelname)s %(name)s %(message)s",
@@ -19,7 +21,17 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 app = FastAPI(title="FastAPI Calculator")
+app.mount(
+    "/static",
+    StaticFiles(directory=Path(__file__).parent / "static"),
+    name="static",
+)
 app.include_router(users_router)
+# With the imports at the top
+from app.routes.users import auth_router, router as users_router
+
+# Below app.include_router(users_router)
+app.include_router(auth_router)
 app.include_router(calculations_router)
 templates = Jinja2Templates(
     directory=Path(__file__).parent / "templates"
@@ -42,6 +54,20 @@ async def home(request: Request):
         name="index.html",
     )
 
+@app.get("/register")
+async def register_page(request: Request):
+    return templates.TemplateResponse(
+        request=request,
+        name="register.html",
+    )
+
+
+@app.get("/login")
+async def login_page(request: Request):
+    return templates.TemplateResponse(
+        request=request,
+        name="login.html",
+    )
 
 def calculate(operation_name: str, function, numbers: Numbers):
     """Run one arithmetic function and log the result or error."""

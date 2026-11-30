@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Create an account</title>
+    <link rel="stylesheet" href="/static/auth.css">
+</head>
+<script src="/static/register.js" defer></script>
+<body>
+    <main class="auth-card">
+        <h1>Create an account</h1>
+
+        <form id="register-form" method="post" action="/register">
+            <label for="username">Username</label>
+            <input id="username" name="username" autocomplete="username"
+                   minlength="3" maxlength="50" required>
+
+            <label for="email">Email</label>
+            <input id="email" name="email" type="email" autocomplete="email"
+                   maxlength="100" required>
+
+            <label for="password">Password</label>
+            <input id="password" name="password" type="password"
+                   autocomplete="new-password" minlength="8" maxlength="128"
+                   aria-describedby="password-hint" required>
+            <small id="password-hint">Use at least 8 characters.</small>
+
+<button type="submit">Create account</button>
+<p id="register-message" role="status"></p>
+        </form>
+
+        <p>Already have an account? <a href="/login">Sign in</a></p>
+    </main>
+</body>
+</html>
